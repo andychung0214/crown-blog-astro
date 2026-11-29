@@ -1,0 +1,117 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getAllArticles, getArticleBySlug, getArticleSlug } from '../../lib/articles';
+
+const fallbackBanner = '/assets/img/blog/main-blog/m-blog-1.jpg';
+
+export function getStaticPaths() {
+  const articles = getAllArticles();
+
+  return articles.map((article) => ({
+    params: { slug: getArticleSlug(article) }
+  }));
+}
+
+const { slug } = Astro.params;
+const article = getArticleBySlug(String(slug));
+
+if (!article) {
+  return Astro.redirect('/');
+}
+
+const all = getAllArticles();
+const currentIndex = all.findIndex((x) => x.Id === article.Id);
+const prevArticle = currentIndex >= 0 ? all[currentIndex + 1] : undefined;
+const nextArticle = currentIndex > 0 ? all[currentIndex - 1] : undefined;
+---
+
+<BaseLayout title={`${article.Title} | Crown Blog`} description={article.Abstract}>
+  <section class="blog-post-area section-margin">
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-8">
+          <div class="main_blog_details">
+            <img class="img-fluid" src={article.BannerURL || fallbackBanner} alt={article.Title} />
+            <h4>{article.Title}</h4>
+            <div class="user_details">
+              <div class="float-left">
+                <span>{article.Category}</span>
+              </div>
+              <div class="float-right mt-sm-0 mt-3">
+                <div class="media">
+                  <div class="media-body">
+                    <h5>Andy Chung</h5>
+                    <p>{article.CreateDate}</p>
+                  </div>
+                  <div class="d-flex">
+                    <img width="42" height="42" src={article.IconURL || '/assets/img/blog/author.png'} alt="author" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div set:html={article.Description}></div>
+
+            <div class="news_d_footer flex-column flex-sm-row">
+              <span><i class="ti-eye"></i> {article.Visitors ?? 0} Views</span>
+            </div>
+          </div>
+
+          <div class="navigation-area">
+            <h5 class="nav-section-heading">繼續閱讀</h5>
+            <div class="row">
+              <div class="col-lg-6 col-md-6 col-12 nav-left flex-row d-flex justify-content-start align-items-center">
+                {prevArticle ? (
+                  <>
+                    <div class="thumb">
+                      <a href={`/articles/${getArticleSlug(prevArticle)}`}><img src={prevArticle.BannerURL || fallbackBanner} alt={prevArticle.Title} /></a>
+                    </div>
+                    <div class="detials">
+                      <p>上一篇</p>
+                      <a href={`/articles/${getArticleSlug(prevArticle)}`}><h4>{prevArticle.Title}</h4></a>
+                    </div>
+                  </>
+                ) : (
+                  <div class="detials"><h4 class="no-post">已是最舊一篇</h4></div>
+                )}
+              </div>
+
+              <div class="col-lg-6 col-md-6 col-12 nav-right flex-row d-flex justify-content-end align-items-center">
+                {nextArticle ? (
+                  <>
+                    <div class="detials text-right">
+                      <p>下一篇</p>
+                      <a href={`/articles/${getArticleSlug(nextArticle)}`}><h4>{nextArticle.Title}</h4></a>
+                    </div>
+                    <div class="thumb">
+                      <a href={`/articles/${getArticleSlug(nextArticle)}`}><img src={nextArticle.BannerURL || fallbackBanner} alt={nextArticle.Title} /></a>
+                    </div>
+                  </>
+                ) : (
+                  <div class="detials text-right"><h4 class="no-post">已是最新一篇</h4></div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4 sidebar-widgets">
+          <div class="widget-wrap">
+            <aside class="single-sidebar-widget post-category-widget">
+              <h4 class="single-sidebar-widget__title">更多文章</h4>
+              <ul class="cat-list mt-20">
+                {all.slice(0, 8).map((item) => (
+                  <li>
+                    <a href={`/articles/${getArticleSlug(item)}`} class="d-flex justify-content-between">
+                      <p>{item.Title}</p>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

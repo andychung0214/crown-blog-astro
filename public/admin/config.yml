@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+
+backend:
+  name: github
+  repo: andychung0214/crown-admin-astro
+
+media_folder: public/assets/img/uploads
+public_folder: /assets/img/uploads
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: articles
+    label: Articles
+    label_singular: Article
+    folder: content/articles
+    create: true
+    extension: json
+    format: json
+    slug: '{{fields.Id}}'
+    identifier_field: Title
+    summary: '{{fields.Title}} ({{fields.Id}})'
+    fields:
+      - { label: Id, name: Id, widget: string }
+      - { label: Title, name: Title, widget: string }
+      - { label: Category, name: Category, widget: string, required: false, default: General }
+      - { label: Description, name: Description, widget: richtext }
+      - { label: CreateDate, name: CreateDate, widget: datetime }
+      - { label: Abstract, name: Abstract, widget: text, required: false }
+      - { label: URL, name: URL, widget: string, required: false }
+      - { label: Status, name: Status, widget: number, value_type: int, default: 1 }
+      - { label: ModifyDate, name: ModifyDate, widget: datetime, required: false }
+      - { label: Sequence, name: Sequence, widget: number, value_type: int, required: false }
+      - { label: Visitors, name: Visitors, widget: number, value_type: int, required: false }
+      - { label: BannerURL, name: BannerURL, widget: image, required: false }
+      - { label: IconURL, name: IconURL, widget: image, required: false }
+      - { label: Focus, name: Focus, widget: boolean, default: false }

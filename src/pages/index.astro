@@ -1,0 +1,296 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getAllArticles, getAllCategories, getArticleSlug } from '../lib/articles';
+
+const articles = getAllArticles();
+const categories = getAllCategories();
+const heroArticle = articles[0];
+const fallbackBanner = '/assets/img/blog/main-blog/m-blog-1.jpg';
+const articleJson = JSON.stringify(articles.map((article) => ({
+  ...article,
+  Link: `/articles/${getArticleSlug(article)}`
+})));
+---
+
+<BaseLayout title="Crown Blog | Astro" description="Crown Blog Astro 首頁">
+  <div class="container">
+    <div class="site-main">
+      <section class="mb-30px">
+        <div class="container">
+          <div class="hero-banner" style={`background: url(${heroArticle?.BannerURL || fallbackBanner}) no-repeat center center; background-size: cover;`}>
+            <div class="hero-banner__content">
+              <h3>Crown Blog</h3>
+              <h1>{heroArticle?.Title || 'Amazing Places on Earth'}</h1>
+              <h4>{heroArticle?.CreateDate || 'October 9, 2019'}</h4>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="blog-post-area section-margin mt-4">
+        <div class="container">
+          <div class="row">
+            <div class="col-lg-8">
+              <div id="article-list"></div>
+              <div class="row">
+                <div class="col-lg-12">
+                  <nav class="blog-pagination justify-content-center d-flex">
+                    <ul id="pagination-list" class="pagination"></ul>
+                  </nav>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-4 sidebar-widgets">
+              <div class="widget-wrap">
+                <aside class="single-sidebar-widget search-widget">
+                  <form class="form-inline" onsubmit="return false">
+                    <div class="input-group">
+                      <input id="article-search" type="text" class="form-control" placeholder="搜尋標題與摘要" />
+                      <div class="input-group-append">
+                        <button class="btn" type="button"><i class="ti-search"></i></button>
+                      </div>
+                    </div>
+                  </form>
+                </aside>
+
+                <aside class="single-sidebar-widget post-category-widget">
+                  <h4 class="single-sidebar-widget__title">文章分類</h4>
+                  <ul class="cat-list mt-20" id="category-list">
+                    <li>
+                      <a href="#" class="d-flex justify-content-between category-link" data-category="all">
+                        <p>全部</p>
+                      </a>
+                    </li>
+                    {categories.map((category) => (
+                      <li>
+                        <a href="#" class="d-flex justify-content-between category-link" data-category={category}>
+                          <p>{category}</p>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+
+                <aside class="single-sidebar-widget post-category-widget">
+                  <h4 class="single-sidebar-widget__title">Focus Articles</h4>
+                  <ul class="cat-list mt-20">
+                    {articles.filter((x) => x.Focus).slice(0, 8).map((focus) => (
+                      <li>
+                        <a href={`/articles/${getArticleSlug(focus)}`} class="d-flex justify-content-between">
+                          <p>{focus.Title}</p>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ articleJson, fallbackBanner }}>
+    const articles = JSON.parse(articleJson);
+    const pageSize = 4;
+
+    const articleListEl = document.getElementById('article-list');
+    const paginationListEl = document.getElementById('pagination-list');
+    const searchInput = document.getElementById('article-search');
+    const categoryLinks = Array.from(document.querySelectorAll('.category-link'));
+
+    const state = {
+      page: 1,
+      keyword: '',
+      category: 'all'
+    };
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function buildArticleCard(article) {
+      return `
+        <article class="single-recent-blog-post">
+          <div class="thumb">
+            <img class="img-fluid" src="${escapeHtml(article.BannerURL || fallbackBanner)}" alt="${escapeHtml(article.Title)}" />
+            <ul class="thumb-info">
+              <li><span><i class="ti-user"></i>Admin</span></li>
+              <li><span><i class="ti-notepad"></i>${escapeHtml(article.CreateDate)}</span></li>
+              <li><span><i class="ti-eye"></i>${Number(article.Visitors || 0)} Views</span></li>
+            </ul>
+          </div>
+          <div class="details mt-20">
+            <a href="${escapeHtml(article.Link)}"><h3>${escapeHtml(article.Title)}</h3></a>
+            <p class="tag-list-inline">Category: ${escapeHtml(article.Category || 'General')}</p>
+            <p>${escapeHtml(article.Abstract || '')}</p>
+            <a class="button" href="${escapeHtml(article.Link)}">Read More <em class="ti-arrow-right"></em></a>
+          </div>
+        </article>
+      `;
+    }
+
+    function filteredArticles() {
+      const keyword = state.keyword.trim().toLowerCase();
+
+      return articles.filter((article) => {
+        const categoryMatch = state.category === 'all' || article.Category === state.category;
+
+        if (!categoryMatch) {
+          return false;
+        }
+
+        if (!keyword) {
+          return true;
+        }
+
+        const text = `${article.Title || ''} ${article.Abstract || ''}`.toLowerCase();
+        return text.includes(keyword);
+      });
+    }
+
+    function renderPagination(totalItems) {
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      state.page = Math.min(state.page, totalPages);
+
+      const prevDisabled = state.page <= 1 ? ' disabled' : '';
+      const nextDisabled = state.page >= totalPages ? ' disabled' : '';
+
+      const pageItems = [];
+      pageItems.push(`
+        <li class="page-item${prevDisabled}">
+          <a href="#" class="page-link" data-page="prev" aria-label="Previous">
+            <span aria-hidden="true"><i class="ti-angle-left"></i></span>
+          </a>
+        </li>
+      `);
+
+      for (let i = 1; i <= totalPages; i += 1) {
+        const activeClass = i === state.page ? ' active' : '';
+        pageItems.push(`<li class="page-item${activeClass}"><a href="#" class="page-link" data-page="${i}">${i}</a></li>`);
+      }
+
+      pageItems.push(`
+        <li class="page-item${nextDisabled}">
+          <a href="#" class="page-link" data-page="next" aria-label="Next">
+            <span aria-hidden="true"><i class="ti-angle-right"></i></span>
+          </a>
+        </li>
+      `);
+
+      paginationListEl.innerHTML = pageItems.join('');
+    }
+
+    function syncQueryString() {
+      const url = new URL(window.location.href);
+
+      if (state.page > 1) {
+        url.searchParams.set('page', String(state.page));
+      } else {
+        url.searchParams.delete('page');
+      }
+
+      if (state.keyword) {
+        url.searchParams.set('q', state.keyword);
+      } else {
+        url.searchParams.delete('q');
+      }
+
+      if (state.category !== 'all') {
+        url.searchParams.set('category', state.category);
+      } else {
+        url.searchParams.delete('category');
+      }
+
+      history.replaceState(null, '', `${url.pathname}${url.search}`);
+    }
+
+    function render() {
+      const filtered = filteredArticles();
+      const start = (state.page - 1) * pageSize;
+      const pageRows = filtered.slice(start, start + pageSize);
+
+      if (pageRows.length === 0) {
+        articleListEl.innerHTML = '<p>目前條件查無文章。</p>';
+      } else {
+        articleListEl.innerHTML = pageRows.map(buildArticleCard).join('');
+      }
+
+      renderPagination(filtered.length);
+      syncQueryString();
+
+      categoryLinks.forEach((link) => {
+        const linkCategory = link.getAttribute('data-category') || 'all';
+        link.classList.toggle('active', linkCategory === state.category);
+      });
+    }
+
+    function loadStateFromQuery() {
+      const url = new URL(window.location.href);
+      const page = Number(url.searchParams.get('page') || '1');
+      const keyword = url.searchParams.get('q') || '';
+      const category = url.searchParams.get('category') || 'all';
+
+      state.page = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+      state.keyword = keyword;
+      state.category = category;
+
+      searchInput.value = state.keyword;
+
+      const categoryExists = categoryLinks.some((link) => (link.getAttribute('data-category') || 'all') === state.category);
+      if (!categoryExists) {
+        state.category = 'all';
+      }
+    }
+
+    searchInput.addEventListener('input', (event) => {
+      state.keyword = event.target.value || '';
+      state.page = 1;
+      render();
+    });
+
+    categoryLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        state.category = link.getAttribute('data-category') || 'all';
+        state.page = 1;
+        render();
+      });
+    });
+
+    paginationListEl.addEventListener('click', (event) => {
+      const target = event.target.closest('[data-page]');
+      if (!target) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const totalPages = Math.max(1, Math.ceil(filteredArticles().length / pageSize));
+      const pageValue = target.getAttribute('data-page');
+
+      if (pageValue === 'prev') {
+        state.page = Math.max(1, state.page - 1);
+      } else if (pageValue === 'next') {
+        state.page = Math.min(totalPages, state.page + 1);
+      } else {
+        const pageNumber = Number(pageValue);
+        if (Number.isFinite(pageNumber)) {
+          state.page = pageNumber;
+        }
+      }
+
+      render();
+    });
+
+    loadStateFromQuery();
+    render();
+  </script>
+</BaseLayout>

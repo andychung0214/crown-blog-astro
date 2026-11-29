@@ -1,0 +1,34 @@
+[
+  {
+    "Id": "1",
+    "Title": "Welcome to Crown Blog Astro",
+    "Category": "Life",
+    "Description": "<p>這是文章內容 HTML。</p>",
+    "CreateDate": "2026-11-29T00:00:00.000Z",
+    "Abstract": "摘要內容",
+    "URL": "welcome-crown-blog-astro",
+    "Status": 1,
+    "ModifyDate": "2026-11-29T00:00:00.000Z",
+    "Sequence": 100,
+    "Visitors": 123,
+    "BannerURL": "/assets/img/banner/home-banner.jpg",
+    "IconURL": "/assets/img/blog/author.png",
+    "Focus": true
+  },
+  {
+    "Id": "2",
+    "Title": "第二篇文章",
+    "Category": "Tech",
+    "Description": "<p>第二篇文章內容。</p>",
+    "CreateDate": "2026-11-28T00:00:00.000Z",
+    "Abstract": "第二篇摘要",
+    "URL": "post-2",
+    "Status": 1,
+    "ModifyDate": "2026-11-28T00:00:00.000Z",
+    "Sequence": 90,
+    "Visitors": 5,
+    "BannerURL": "/assets/img/blog/main-blog/m-blog-2.jpg",
+    "IconURL": "/assets/img/blog/author.png",
+    "Focus": false
+  }
+]
