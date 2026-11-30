@@ -5,9 +5,14 @@ import Footer from '../components/Footer.astro';
 interface Props {
   title: string;
   description?: string;
+  includeGoogleTag?: boolean;
 }
 
-const { title, description = 'Crown Blog Astro 版本' } = Astro.props;
+const {
+  title,
+  description = 'Crown Blog Astro 版本',
+  includeGoogleTag = false
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -24,6 +29,20 @@ const { title, description = 'Crown Blog Astro 版本' } = Astro.props;
     <link rel="stylesheet" href="/assets/vendors/owl-carousel/owl.theme.default.min.css" />
     <link rel="stylesheet" href="/assets/vendors/owl-carousel/owl.carousel.min.css" />
     <link rel="stylesheet" href="/assets/css/style.css" />
+    {includeGoogleTag && (
+      <>
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-FQXK0N4LXN"></script>
+        <script is:inline>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){
+            dataLayer.push(arguments);
+          }
+          gtag('js', new Date());
+
+          gtag('config', 'G-FQXK0N4LXN');
+        </script>
+      </>
+    )}
     <title>{title}</title>
   </head>
   <body>
