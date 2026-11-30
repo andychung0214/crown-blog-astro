@@ -1,3 +1,10 @@
+---
+const baseUrl = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const withBase = (path: string) => `${baseUrl}${path.replace(/^\/+/, '')}`;
+---
+
 <footer class="footer-area section-padding">
   <div class="container">
     <div class="row">
@@ -18,10 +25,10 @@
         <div class="single-footer-widget mail-chimp">
           <h6 class="mb-20">Instagram Feed</h6>
           <ul class="instafeed d-flex flex-wrap">
-            <li><img src="/assets/img/instagram/i1.jpg" alt="instagram" /></li>
-            <li><img src="/assets/img/instagram/i2.jpg" alt="instagram" /></li>
-            <li><img src="/assets/img/instagram/i3.jpg" alt="instagram" /></li>
-            <li><img src="/assets/img/instagram/i4.jpg" alt="instagram" /></li>
+            <li><img src={withBase('assets/img/instagram/i1.jpg')} alt="instagram" /></li>
+            <li><img src={withBase('assets/img/instagram/i2.jpg')} alt="instagram" /></li>
+            <li><img src={withBase('assets/img/instagram/i3.jpg')} alt="instagram" /></li>
+            <li><img src={withBase('assets/img/instagram/i4.jpg')} alt="instagram" /></li>
           </ul>
         </div>
       </div>

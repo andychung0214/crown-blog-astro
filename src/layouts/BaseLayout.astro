@@ -13,6 +13,11 @@ const {
   description = 'Crown Blog Astro 版本',
   includeGoogleTag = false
 } = Astro.props;
+
+const baseUrl = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const withBase = (path: string) => `${baseUrl}${path.replace(/^\/+/, '')}`;
 ---
 
 <!doctype html>
@@ -21,14 +26,14 @@ const {
     <meta charset="UTF-8" />
     <meta name="description" content={description} />
     <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="stylesheet" href="/assets/vendors/bootstrap/bootstrap.min.css" />
-    <link rel="stylesheet" href="/assets/vendors/fontawesome/css/all.min.css" />
-    <link rel="stylesheet" href="/assets/vendors/themify-icons/themify-icons.css" />
-    <link rel="stylesheet" href="/assets/vendors/linericon/style.css" />
-    <link rel="stylesheet" href="/assets/vendors/owl-carousel/owl.theme.default.min.css" />
-    <link rel="stylesheet" href="/assets/vendors/owl-carousel/owl.carousel.min.css" />
-    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="icon" type="image/svg+xml" href={withBase('favicon.svg')} />
+    <link rel="stylesheet" href={withBase('assets/vendors/bootstrap/bootstrap.min.css')} />
+    <link rel="stylesheet" href={withBase('assets/vendors/fontawesome/css/all.min.css')} />
+    <link rel="stylesheet" href={withBase('assets/vendors/themify-icons/themify-icons.css')} />
+    <link rel="stylesheet" href={withBase('assets/vendors/linericon/style.css')} />
+    <link rel="stylesheet" href={withBase('assets/vendors/owl-carousel/owl.theme.default.min.css')} />
+    <link rel="stylesheet" href={withBase('assets/vendors/owl-carousel/owl.carousel.min.css')} />
+    <link rel="stylesheet" href={withBase('assets/css/style.css')} />
     {includeGoogleTag && (
       <>
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-FQXK0N4LXN"></script>
@@ -51,8 +56,8 @@ const {
       <slot />
     </main>
     <Footer />
-    <script is:inline src="/assets/vendors/jquery/jquery-3.2.1.min.js"></script>
-    <script is:inline src="/assets/vendors/bootstrap/bootstrap.bundle.min.js"></script>
-    <script is:inline src="/assets/vendors/owl-carousel/owl.carousel.min.js"></script>
+    <script is:inline src={withBase('assets/vendors/jquery/jquery-3.2.1.min.js')}></script>
+    <script is:inline src={withBase('assets/vendors/bootstrap/bootstrap.bundle.min.js')}></script>
+    <script is:inline src={withBase('assets/vendors/owl-carousel/owl.carousel.min.js')}></script>
   </body>
 </html>

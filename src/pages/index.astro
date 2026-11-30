@@ -6,7 +6,13 @@ const articles = getAllArticles();
 const categories = getAllTagCategories();
 const heroArticle = articles[0];
 const focusArticles = articles.filter((article) => article.Focus);
-const fallbackBanner = '/assets/img/blog/main-blog/m-blog-1.jpg';
+const baseUrl = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const withBase = (path: string) => `${baseUrl}${path.replace(/^\/+/, '')}`;
+const fallbackBanner = withBase('assets/img/blog/main-blog/m-blog-1.jpg');
+const leftArrowIcon = withBase('assets/img/home/left-arrow.png');
+const rightArrowIcon = withBase('assets/img/home/right-arrow.png');
 
 function parseArticleDate(rawDate: string): Date | undefined {
   const parsed = new Date(rawDate);
@@ -69,7 +75,7 @@ const archiveGroups = Array.from(archiveDataMap.entries())
             })
             .map((article) => ({
               title: article.Title,
-              href: `/articles/${getArticleSlug(article)}`
+              href: withBase(`articles/${getArticleSlug(article)}`)
             }))
         };
       });
@@ -80,7 +86,7 @@ const archiveGroups = Array.from(archiveDataMap.entries())
 const articleJson = JSON.stringify(articles.map((article) => ({
   ...article,
   Tags: getTagsByArticleId(article.Id),
-  Link: `/articles/${getArticleSlug(article)}`,
+  Link: withBase(`articles/${getArticleSlug(article)}`),
   DisplayDate: formatArticleDate(article.CreateDate)
 })));
 ---
@@ -107,14 +113,14 @@ const articleJson = JSON.stringify(articles.map((article) => ({
               {focusArticles.map((article) => (
                 <div class="card blog__slide text-center">
                   <div class="blog__slide__img">
-                    <a href={`/articles/${getArticleSlug(article)}`}>
+                    <a href={withBase(`articles/${getArticleSlug(article)}`)}>
                       <img class="card-img rounded-0" src={article.BannerURL || fallbackBanner} alt={article.Title} />
                     </a>
                   </div>
                   <div class="blog__slide__content">
-                    <a class="blog__slide__label" href={`/articles/${getArticleSlug(article)}`}>Memory</a>
+                    <a class="blog__slide__label" href={withBase(`articles/${getArticleSlug(article)}`)}>Memory</a>
                     <h3>
-                      <a href={`/articles/${getArticleSlug(article)}`}>{article.Title}</a>
+                      <a href={withBase(`articles/${getArticleSlug(article)}`)}>{article.Title}</a>
                     </h3>
                     <p><i class="ti-eye"></i> {article.Visitors ?? 0} Views</p>
                     <p>{article.Abstract}</p>
@@ -214,7 +220,7 @@ const articleJson = JSON.stringify(articles.map((article) => ({
     </div>
   </div>
 
-  <script is:inline define:vars={{ articleJson, fallbackBanner }}>
+  <script is:inline define:vars={{ articleJson, fallbackBanner, leftArrowIcon, rightArrowIcon }}>
     const articles = JSON.parse(articleJson);
     const pageSize = 4;
 
@@ -500,8 +506,8 @@ const articleJson = JSON.stringify(articles.map((article) => ({
         dots: false,
         responsiveClass: true,
         navText: [
-          "<div class='blog-slider__leftArrow'><img src='/assets/img/home/left-arrow.png' alt='prev'></div>",
-          "<div class='blog-slider__rightArrow'><img src='/assets/img/home/right-arrow.png' alt='next'></div>"
+          `<div class='blog-slider__leftArrow'><img src='${escapeHtml(leftArrowIcon)}' alt='prev'></div>`,
+          `<div class='blog-slider__rightArrow'><img src='${escapeHtml(rightArrowIcon)}' alt='next'></div>`
         ],
         responsive: {
           0: { items: 1 },
