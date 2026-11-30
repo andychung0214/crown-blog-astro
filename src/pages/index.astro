@@ -1,13 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getAllArticles, getAllCategories, getArticleSlug } from '../lib/articles';
+import { getAllArticles, getAllTagCategories, getArticleSlug, getTagsByArticleId } from '../lib/articles';
 
 const articles = getAllArticles();
-const categories = getAllCategories();
+const categories = getAllTagCategories();
 const heroArticle = articles[0];
 const fallbackBanner = '/assets/img/blog/main-blog/m-blog-1.jpg';
 const articleJson = JSON.stringify(articles.map((article) => ({
   ...article,
+  Tags: getTagsByArticleId(article.Id),
   Link: `/articles/${getArticleSlug(article)}`
 })));
 ---
@@ -64,8 +65,9 @@ const articleJson = JSON.stringify(articles.map((article) => ({
                     </li>
                     {categories.map((category) => (
                       <li>
-                        <a href="#" class="d-flex justify-content-between category-link" data-category={category}>
-                          <p>{category}</p>
+                        <a href="#" class="d-flex justify-content-between category-link" data-category={category.name}>
+                          <p>{category.name}</p>
+                          <p>{category.count}</p>
                         </a>
                       </li>
                     ))}
@@ -117,6 +119,9 @@ const articleJson = JSON.stringify(articles.map((article) => ({
     }
 
     function buildArticleCard(article) {
+      const tags = Array.isArray(article.Tags) ? article.Tags : [];
+      const tagText = tags.length > 0 ? tags.join(', ') : (article.Category || 'General');
+
       return `
         <article class="single-recent-blog-post">
           <div class="thumb">
@@ -129,7 +134,7 @@ const articleJson = JSON.stringify(articles.map((article) => ({
           </div>
           <div class="details mt-20">
             <a href="${escapeHtml(article.Link)}"><h3>${escapeHtml(article.Title)}</h3></a>
-            <p class="tag-list-inline">Category: ${escapeHtml(article.Category || 'General')}</p>
+            <p class="tag-list-inline">Tags: ${escapeHtml(tagText)}</p>
             <p>${escapeHtml(article.Abstract || '')}</p>
             <a class="button" href="${escapeHtml(article.Link)}">Read More <em class="ti-arrow-right"></em></a>
           </div>
@@ -141,7 +146,8 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       const keyword = state.keyword.trim().toLowerCase();
 
       return articles.filter((article) => {
-        const categoryMatch = state.category === 'all' || article.Category === state.category;
+        const tags = Array.isArray(article.Tags) ? article.Tags : [];
+        const categoryMatch = state.category === 'all' || tags.includes(state.category);
 
         if (!categoryMatch) {
           return false;
@@ -151,7 +157,7 @@ const articleJson = JSON.stringify(articles.map((article) => ({
           return true;
         }
 
-        const text = `${article.Title || ''} ${article.Abstract || ''}`.toLowerCase();
+        const text = `${article.Title || ''} ${article.Abstract || ''} ${tags.join(' ')}`.toLowerCase();
         return text.includes(keyword);
       });
     }

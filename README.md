@@ -12,9 +12,11 @@
 ## 專案結構
 
 - content/articles/*.json：文章資料，一篇一檔。
+- content/tags/*.json：文章標籤對應，一筆一檔。
 - public/admin/index.html：Sveltia CMS 入口。
 - public/admin/config.yml：Sveltia CMS 設定。
 - scripts/split-articles.mjs：將 SQL 匯出 JSON 陣列切成單篇 JSON。
+- scripts/split-tags.mjs：將 BlogTag SQL 結果切成單筆 JSON。
 - scripts/export-articles-from-mssql.mjs：直接讀 MSSQL 並輸出 JSON。
 
 ## 安裝與啟動
@@ -63,6 +65,27 @@ SELECT TOP (1000) [Id]
 npm run split:articles -- scripts/blog-articles.raw.json content/articles
 
 3. 產生結果：content/articles/{Id}.json（每筆一檔）。
+
+## 從 SQL BlogTag 轉成 JSON 標籤檔
+
+SQL 查詢：
+
+```sql
+SELECT TOP (1000) [TagID]
+      ,[ArticleID]
+      ,[Name]
+      ,[Description]
+      ,[Status]
+      ,[Sequence]
+      ,[Count]
+  FROM [CrownBlogDB].[dbo].[BlogTag]
+```
+
+執行：
+
+npm run split:tags -- scripts/blog-tags.raw.tsv content/tags
+
+產生結果：content/tags/{TagID}.json。
 
 ## 從 MSSQL 直接匯出 JSON
 

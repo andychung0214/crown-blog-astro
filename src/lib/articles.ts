@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface BlogArticle {
@@ -18,9 +18,28 @@ export interface BlogArticle {
   Focus: boolean;
 }
 
+export interface BlogTag {
+  TagID: string;
+  ArticleID: string;
+  Name: string;
+  Description: string;
+  Status: number;
+  Sequence: number;
+  Count: number;
+}
+
+export interface TagCategory {
+  name: string;
+  count: number;
+}
+
 const articlesDir = join(process.cwd(), 'content', 'articles');
+const tagsDir = join(process.cwd(), 'content', 'tags');
 let cachedArticles: BlogArticle[] | undefined;
 let cachedSlugById: Map<string, string> | undefined;
+let cachedTags: BlogTag[] | undefined;
+let cachedTagsByArticleId: Map<string, string[]> | undefined;
+let cachedTagCategories: TagCategory[] | undefined;
 
 function toNumber(value: unknown, fallback = 0): number {
   if (typeof value === 'number') {
@@ -73,6 +92,41 @@ function normalizeArticle(raw: Partial<BlogArticle>): BlogArticle {
   };
 }
 
+function normalizeTag(raw: Partial<BlogTag>): BlogTag {
+  return {
+    TagID: String(raw.TagID ?? ''),
+    ArticleID: String(raw.ArticleID ?? ''),
+    Name: String(raw.Name ?? '').trim(),
+    Description: String(raw.Description ?? ''),
+    Status: toNumber(raw.Status, 1),
+    Sequence: toNumber(raw.Sequence),
+    Count: toNumber(raw.Count)
+  };
+}
+
+function loadAllTags(): BlogTag[] {
+  if (cachedTags) {
+    return cachedTags;
+  }
+
+  if (!existsSync(tagsDir)) {
+    cachedTags = [];
+    return cachedTags;
+  }
+
+  const tagFiles = readdirSync(tagsDir)
+    .filter((fileName) => fileName.endsWith('.json'))
+    .sort((a, b) => a.localeCompare(b));
+
+  cachedTags = tagFiles.map((fileName) => {
+    const filePath = join(tagsDir, fileName);
+    const raw = JSON.parse(readFileSync(filePath, 'utf8')) as Partial<BlogTag>;
+    return normalizeTag(raw);
+  });
+
+  return cachedTags;
+}
+
 function loadAllArticles(): BlogArticle[] {
   if (cachedArticles) {
     return cachedArticles;
@@ -112,6 +166,67 @@ export function getAllArticlesIncludingDrafts(): BlogArticle[] {
 
 export function getArticleById(id: string): BlogArticle | undefined {
   return loadAllArticles().find((article) => article.Id === id);
+}
+
+function getActiveTags(): BlogTag[] {
+  return loadAllTags().filter((tag) => tag.Status === 1 && tag.ArticleID && tag.Name);
+}
+
+function getTagNamesByArticleId(): Map<string, string[]> {
+  if (cachedTagsByArticleId) {
+    return cachedTagsByArticleId;
+  }
+
+  const map = new Map<string, Set<string>>();
+
+  for (const tag of getActiveTags()) {
+    const existing = map.get(tag.ArticleID) ?? new Set<string>();
+    existing.add(tag.Name);
+    map.set(tag.ArticleID, existing);
+  }
+
+  cachedTagsByArticleId = new Map(
+    Array.from(map.entries()).map(([articleId, names]) => [
+      articleId,
+      Array.from(names).sort((a, b) => a.localeCompare(b))
+    ])
+  );
+
+  return cachedTagsByArticleId;
+}
+
+export function getTagsByArticleId(articleId: string): string[] {
+  return getTagNamesByArticleId().get(articleId) ?? [];
+}
+
+export function getAllTagCategories(): TagCategory[] {
+  if (cachedTagCategories) {
+    return cachedTagCategories;
+  }
+
+  const publishedArticleIds = new Set(getAllArticles().map((article) => article.Id));
+  const seenArticleTag = new Set<string>();
+  const countByTag = new Map<string, number>();
+
+  for (const tag of getActiveTags()) {
+    if (!publishedArticleIds.has(tag.ArticleID)) {
+      continue;
+    }
+
+    const articleTagKey = `${tag.ArticleID}::${tag.Name}`;
+    if (seenArticleTag.has(articleTagKey)) {
+      continue;
+    }
+
+    seenArticleTag.add(articleTagKey);
+    countByTag.set(tag.Name, (countByTag.get(tag.Name) ?? 0) + 1);
+  }
+
+  cachedTagCategories = Array.from(countByTag.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return cachedTagCategories;
 }
 
 function fallbackSlug(article: BlogArticle): string {

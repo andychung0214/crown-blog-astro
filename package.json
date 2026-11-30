@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "split:articles": "node ./scripts/split-articles.mjs",
+    "split:tags": "node ./scripts/split-tags.mjs",
     "export:mssql": "node ./scripts/export-articles-from-mssql.mjs"
   },
   "dependencies": {

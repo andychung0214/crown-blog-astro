@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getAllArticlesIncludingDrafts, getArticleBySlug, getArticleSlug } from '../../lib/articles';
+import { getAllArticlesIncludingDrafts, getArticleBySlug, getArticleSlug, getTagsByArticleId } from '../../lib/articles';
 
 const fallbackBanner = '/assets/img/blog/main-blog/m-blog-1.jpg';
 
@@ -23,6 +23,7 @@ const all = getAllArticlesIncludingDrafts();
 const currentIndex = all.findIndex((x) => x.Id === article.Id);
 const prevArticle = currentIndex >= 0 ? all[currentIndex + 1] : undefined;
 const nextArticle = currentIndex > 0 ? all[currentIndex - 1] : undefined;
+const articleTags = getTagsByArticleId(article.Id);
 ---
 
 <BaseLayout title={`${article.Title} | Crown Blog`} description={article.Abstract}>
@@ -36,6 +37,9 @@ const nextArticle = currentIndex > 0 ? all[currentIndex - 1] : undefined;
             <div class="user_details">
               <div class="float-left">
                 <span>{article.Category}</span>
+                {articleTags.length > 0 ? (
+                  <span>{` / ${articleTags.join(', ')}`}</span>
+                ) : null}
               </div>
               <div class="float-right mt-sm-0 mt-3">
                 <div class="media">
