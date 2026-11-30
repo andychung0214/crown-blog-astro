@@ -1,0 +1,16 @@
+{
+  "Id": "DB25E4AC-DCFD-48B1-9F8A-AC80E5848604",
+  "Title": "TypeScript",
+  "Category": "General",
+  "Description": "<p>今天讀到的部分</p>  <p>是開始實作Hello World</p>  <p>作者也介紹型別註記</p>  <p>有分為註記(Annotation) 及 斷言(Assertion)</p> ",
+  "CreateDate": "2021-04-18 22:54:00.000",
+  "Abstract": "NULL",
+  "URL": "",
+  "Status": 1,
+  "ModifyDate": "2021-04-25 01:33:52.710",
+  "Sequence": 0,
+  "Visitors": 0,
+  "BannerURL": "http://andychung0214.synology.me/images/blog/20210425/typescript.png",
+  "IconURL": "",
+  "Focus": false
+}

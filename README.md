@@ -55,12 +55,14 @@ SELECT TOP (1000) [Id]
 
 ### 建議流程
 
-1. 在 SQL 工具中執行查詢並匯出為 JSON 陣列（例如 scripts/blog-articles.raw.json）。
+1. 在 SQL 工具中執行查詢，來源可用：
+   - JSON 陣列（例如 scripts/blog-articles.raw.json）
+   - 查詢結果貼上文字（Tab 分隔欄位）
 2. 執行：
 
 npm run split:articles -- scripts/blog-articles.raw.json content/articles
 
-3. 產生結果：content/articles/{Id}.json。
+3. 產生結果：content/articles/{Id}.json（每筆一檔）。
 
 ## 從 MSSQL 直接匯出 JSON
 

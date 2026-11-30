@@ -1,0 +1,16 @@
+{
+  "Id": "7AB3B51E-7173-4036-AD14-32CBD4857775",
+  "Title": "打造高轉換後台 UI：從資訊架構到互動細節",
+  "Category": "General",
+  "Description": "本文示範如何規劃管理後台文章流程。  1. 先定義使用者任務與成功條件。 2. 將常用操作放在第一層可見區。 3. 對關鍵欄位加入即時回饋與預設值。 4. 透過資料視覺化追蹤調整成效。  最後，請在正式上線前以 3 到 5 位內部使用者做一次可用性檢查。",
+  "CreateDate": "2026-08-31 17:20:00.293",
+  "Abstract": "這篇文章整理後台介面改版流程，包含欄位優先序、操作路徑縮短與表單錯誤提示設計。",
+  "URL": "https://example.com/blog/admin-ui-conversion-guide",
+  "Status": 0,
+  "ModifyDate": "",
+  "Sequence": 0,
+  "Visitors": 0,
+  "BannerURL": "https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=1200&q=80",
+  "IconURL": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=200&q=80",
+  "Focus": true
+}

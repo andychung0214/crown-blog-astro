@@ -1,0 +1,16 @@
+{
+  "Id": "3FA85F64-5717-4562-B3FC-2C963F66AFA6",
+  "Title": "string",
+  "Category": "General",
+  "Description": "string",
+  "CreateDate": "2022-12-16 09:31:14.750",
+  "Abstract": "string",
+  "URL": "string",
+  "Status": 0,
+  "ModifyDate": "2022-12-16 09:31:14.750",
+  "Sequence": 0,
+  "Visitors": 0,
+  "BannerURL": "string",
+  "IconURL": "string",
+  "Focus": false
+}

@@ -1,11 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getAllArticles, getArticleBySlug, getArticleSlug } from '../../lib/articles';
+import { getAllArticlesIncludingDrafts, getArticleBySlug, getArticleSlug } from '../../lib/articles';
 
 const fallbackBanner = '/assets/img/blog/main-blog/m-blog-1.jpg';
 
 export function getStaticPaths() {
-  const articles = getAllArticles();
+  const articles = getAllArticlesIncludingDrafts();
 
   return articles.map((article) => ({
     params: { slug: getArticleSlug(article) }
@@ -19,7 +19,7 @@ if (!article) {
   return Astro.redirect('/');
 }
 
-const all = getAllArticles();
+const all = getAllArticlesIncludingDrafts();
 const currentIndex = all.findIndex((x) => x.Id === article.Id);
 const prevArticle = currentIndex >= 0 ? all[currentIndex + 1] : undefined;
 const nextArticle = currentIndex > 0 ? all[currentIndex - 1] : undefined;
