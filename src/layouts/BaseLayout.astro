@@ -32,8 +32,8 @@ const { title, description = 'Crown Blog Astro 版本' } = Astro.props;
       <slot />
     </main>
     <Footer />
-    <script src="/assets/vendors/jquery/jquery-3.2.1.min.js"></script>
-    <script src="/assets/vendors/bootstrap/bootstrap.bundle.min.js"></script>
-    <script src="/assets/vendors/owl-carousel/owl.carousel.min.js"></script>
+    <script is:inline src="/assets/vendors/jquery/jquery-3.2.1.min.js"></script>
+    <script is:inline src="/assets/vendors/bootstrap/bootstrap.bundle.min.js"></script>
+    <script is:inline src="/assets/vendors/owl-carousel/owl.carousel.min.js"></script>
   </body>
 </html>
