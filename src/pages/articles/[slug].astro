@@ -27,7 +27,7 @@ const articleTags = getTagsByArticleId(article.Id);
 ---
 
 <BaseLayout title={`${article.Title} | Crown Blog`} description={article.Abstract}>
-  <section class="blog-post-area section-margin">
+  <section class="single-post-area blog-post-area section-margin">
     <div class="container">
       <div class="row">
         <div class="col-lg-8">
@@ -119,3 +119,32 @@ const articleTags = getTagsByArticleId(article.Id);
     </div>
   </section>
 </BaseLayout>
+
+<style>
+  .navigation-area .thumb {
+    width: 140px;
+    aspect-ratio: 16 / 9;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .navigation-area .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  @media (max-width: 575px) {
+    .navigation-area .thumb {
+      width: 110px;
+    }
+  }
+
+  .main_blog_details :global(img) {
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+</style>
