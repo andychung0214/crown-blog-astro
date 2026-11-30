@@ -58,6 +58,8 @@ const archiveGroups = Array.from(archiveDataMap.entries())
         return {
           monthName: monthFormatter.format(monthDate),
           monthNumber,
+          monthKey: `${year}-${String(monthNumber + 1).padStart(2, '0')}`,
+          articleCount: monthArticles.length,
           articles: monthArticles
             .slice()
             .sort((a, b) => {
@@ -171,15 +173,26 @@ const articleJson = JSON.stringify(articles.map((article) => ({
 
                 <aside class="single-sidebar-widget post-category-widget">
                   <h4 class="single-sidebar-widget__title">Calendar</h4>
-                  <ul class="cat-list mt-20 archive-list">
+                  <ul class="cat-list mt-20 archive-list archive-tree">
                     {archiveGroups.map((yearGroup) => (
                       <li class="archive-year-item">
                         <p class="archive-year">{yearGroup.year}</p>
                         <ul class="archive-month-list">
                           {yearGroup.months.map((monthGroup) => (
                             <li class="archive-month-item">
-                              <p class="archive-month">{monthGroup.monthName}</p>
-                              <ul class="archive-article-list">
+                              <div class="archive-month-row">
+                                <span class="archive-month">{monthGroup.monthName}</span>
+                                <button
+                                  class="archive-toggle"
+                                  type="button"
+                                  data-target={`archive-${monthGroup.monthKey}`}
+                                  aria-expanded="false"
+                                  aria-controls={`archive-${monthGroup.monthKey}`}
+                                >
+                                  ({monthGroup.articleCount})
+                                </button>
+                              </div>
+                              <ul id={`archive-${monthGroup.monthKey}`} class="archive-article-list" aria-hidden="true">
                                 {monthGroup.articles.map((article) => (
                                   <li>
                                     <a href={article.href}>{article.title}</a>
@@ -209,6 +222,7 @@ const articleJson = JSON.stringify(articles.map((article) => ({
     const paginationListEl = document.getElementById('pagination-list');
     const searchInput = document.getElementById('article-search');
     const searchButton = document.getElementById('article-search-button');
+    const archiveToggles = Array.from(document.querySelectorAll('.archive-toggle'));
     const categoryLinks = Array.from(document.querySelectorAll('.category-link'));
 
     const state = {
@@ -299,7 +313,9 @@ const articleJson = JSON.stringify(articles.map((article) => ({
         </li>
       `);
 
-      paginationListEl.innerHTML = pageItems.join('');
+      if (paginationListEl) {
+        paginationListEl.innerHTML = pageItems.join('');
+      }
     }
 
     function syncQueryString() {
@@ -332,9 +348,13 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       const pageRows = filtered.slice(start, start + pageSize);
 
       if (pageRows.length === 0) {
-        articleListEl.innerHTML = '<p>目前條件查無文章。</p>';
+        if (articleListEl) {
+          articleListEl.innerHTML = '<p>目前條件查無文章。</p>';
+        }
       } else {
-        articleListEl.innerHTML = pageRows.map(buildArticleCard).join('');
+        if (articleListEl) {
+          articleListEl.innerHTML = pageRows.map(buildArticleCard).join('');
+        }
       }
 
       renderPagination(filtered.length);
@@ -400,40 +420,73 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       });
     });
 
-    paginationListEl.addEventListener('click', (event) => {
-      const target = event.target.closest('[data-page]');
-      if (!target) {
+    if (paginationListEl) {
+      paginationListEl.addEventListener('click', (event) => {
+        const target = event.target.closest('[data-page]');
+        if (!target) {
+          return;
+        }
+
+        event.preventDefault();
+
+        const totalPages = Math.max(1, Math.ceil(filteredArticles().length / pageSize));
+        const pageValue = target.getAttribute('data-page');
+
+        if (pageValue === 'prev') {
+          state.page = Math.max(1, state.page - 1);
+        } else if (pageValue === 'next') {
+          state.page = Math.min(totalPages, state.page + 1);
+        } else {
+          const pageNumber = Number(pageValue);
+          if (Number.isFinite(pageNumber)) {
+            state.page = pageNumber;
+          }
+        }
+
+        render();
+      });
+    }
+
+    function setArchiveExpanded(button, listEl, expanded) {
+      button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      listEl.setAttribute('aria-hidden', expanded ? 'false' : 'true');
+      listEl.classList.toggle('is-open', expanded);
+
+      if (expanded) {
+        listEl.style.maxHeight = `${listEl.scrollHeight}px`;
+      } else {
+        listEl.style.maxHeight = '0px';
+      }
+    }
+
+    archiveToggles.forEach((toggle) => {
+      const targetId = toggle.getAttribute('data-target');
+      if (!targetId) {
         return;
       }
 
-      event.preventDefault();
-
-      const totalPages = Math.max(1, Math.ceil(filteredArticles().length / pageSize));
-      const pageValue = target.getAttribute('data-page');
-
-      if (pageValue === 'prev') {
-        state.page = Math.max(1, state.page - 1);
-      } else if (pageValue === 'next') {
-        state.page = Math.min(totalPages, state.page + 1);
-      } else {
-        const pageNumber = Number(pageValue);
-        if (Number.isFinite(pageNumber)) {
-          state.page = pageNumber;
-        }
+      const listEl = document.getElementById(targetId);
+      if (!listEl) {
+        return;
       }
 
-      render();
+      setArchiveExpanded(toggle, listEl, false);
+
+      toggle.addEventListener('click', () => {
+        const currentlyExpanded = toggle.getAttribute('aria-expanded') === 'true';
+        setArchiveExpanded(toggle, listEl, !currentlyExpanded);
+      });
     });
 
     function initFocusCarousel() {
       const $ = window.jQuery;
       if (!$ || typeof $.fn?.owlCarousel !== 'function') {
-        return;
+        return false;
       }
 
       const slider = $('.blog-slider');
       if (slider.length === 0 || slider.hasClass('owl-loaded')) {
-        return;
+        return true;
       }
 
       slider.owlCarousel({
@@ -456,11 +509,29 @@ const articleJson = JSON.stringify(articles.map((article) => ({
           1000: { items: 3 }
         }
       });
+
+      return true;
+    }
+
+    function initFocusCarouselWithRetry(retryCount = 0) {
+      if (initFocusCarousel()) {
+        return;
+      }
+
+      if (retryCount >= 30) {
+        return;
+      }
+
+      window.setTimeout(() => {
+        initFocusCarouselWithRetry(retryCount + 1);
+      }, 120);
     }
 
     loadStateFromQuery();
     render();
-    initFocusCarousel();
+    window.addEventListener('load', () => {
+      initFocusCarouselWithRetry();
+    });
   </script>
 
   <style is:global>
@@ -475,6 +546,24 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       max-height: 520px;
       overflow-y: auto;
       padding-right: 4px;
+    }
+
+    .blog-pagination {
+      display: flex;
+      justify-content: center !important;
+      width: 100%;
+    }
+
+    .blog-pagination .pagination {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .blog-pagination .page-item {
+      margin: 0;
     }
 
     .archive-year-item {
@@ -494,11 +583,47 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       color: #242429;
     }
 
+    .archive-month-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .archive-toggle {
+      border: 0;
+      background: transparent;
+      color: #8f8f8f;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 0;
+      transition: color 0.3s ease;
+    }
+
+    .archive-toggle:hover,
+    .archive-toggle[aria-expanded='true'] {
+      color: #ff9907;
+    }
+
     .archive-month-list,
     .archive-article-list {
       margin: 8px 0 0;
       padding-left: 14px;
       list-style: none;
+    }
+
+    .archive-article-list {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.35s ease, opacity 0.28s ease;
+      margin-top: 0;
+    }
+
+    .archive-article-list.is-open {
+      opacity: 1;
+      margin-top: 8px;
     }
 
     .archive-month-item + .archive-month-item {
@@ -519,6 +644,33 @@ const articleJson = JSON.stringify(articles.map((article) => ({
 
     .archive-article-list a:hover {
       color: #ff9907;
+    }
+
+    @media (max-width: 991px) {
+      .sidebar-widgets {
+        margin-top: 28px;
+      }
+
+      .blog-slider {
+        margin-bottom: 14px;
+      }
+    }
+
+    @media (max-width: 767px) {
+      .img-fluid {
+        height: 16rem;
+      }
+
+      .archive-list {
+        max-height: 420px;
+      }
+
+      .blog-pagination .pagination {
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
     }
   </style>
 </BaseLayout>
