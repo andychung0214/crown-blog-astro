@@ -5,11 +5,81 @@ import { getAllArticles, getAllTagCategories, getArticleSlug, getTagsByArticleId
 const articles = getAllArticles();
 const categories = getAllTagCategories();
 const heroArticle = articles[0];
+const focusArticles = articles.filter((article) => article.Focus);
 const fallbackBanner = '/assets/img/blog/main-blog/m-blog-1.jpg';
+
+function parseArticleDate(rawDate: string): Date | undefined {
+  const parsed = new Date(rawDate);
+  return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+}
+
+function formatArticleDate(rawDate: string): string {
+  const parsed = parseArticleDate(rawDate);
+  if (!parsed) {
+    return rawDate;
+  }
+
+  const year = parsed.getFullYear();
+  const month = String(parsed.getMonth() + 1).padStart(2, '0');
+  const day = String(parsed.getDate()).padStart(2, '0');
+  const hour = String(parsed.getHours()).padStart(2, '0');
+  const minute = String(parsed.getMinutes()).padStart(2, '0');
+  const second = String(parsed.getSeconds()).padStart(2, '0');
+
+  return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+}
+
+const monthFormatter = new Intl.DateTimeFormat('en-US', { month: 'long' });
+const archiveDataMap = new Map<string, Map<number, typeof articles>>();
+
+for (const article of articles) {
+  const parsedDate = parseArticleDate(article.CreateDate);
+  if (!parsedDate) {
+    continue;
+  }
+
+  const year = String(parsedDate.getFullYear());
+  const monthNumber = parsedDate.getMonth();
+  const monthGroup = archiveDataMap.get(year) ?? new Map<number, typeof articles>();
+  const monthArticles = monthGroup.get(monthNumber) ?? [];
+
+  monthArticles.push(article);
+  monthGroup.set(monthNumber, monthArticles);
+  archiveDataMap.set(year, monthGroup);
+}
+
+const archiveGroups = Array.from(archiveDataMap.entries())
+  .sort(([yearA], [yearB]) => Number(yearB) - Number(yearA))
+  .map(([year, monthGroup]) => {
+    const months = Array.from(monthGroup.entries())
+      .sort(([monthA], [monthB]) => monthB - monthA)
+      .map(([monthNumber, monthArticles]) => {
+        const monthDate = new Date(Number(year), monthNumber, 1);
+        return {
+          monthName: monthFormatter.format(monthDate),
+          monthNumber,
+          articles: monthArticles
+            .slice()
+            .sort((a, b) => {
+              const dateA = parseArticleDate(a.CreateDate)?.getTime() ?? 0;
+              const dateB = parseArticleDate(b.CreateDate)?.getTime() ?? 0;
+              return dateB - dateA;
+            })
+            .map((article) => ({
+              title: article.Title,
+              href: `/articles/${getArticleSlug(article)}`
+            }))
+        };
+      });
+
+    return { year, months };
+  });
+
 const articleJson = JSON.stringify(articles.map((article) => ({
   ...article,
   Tags: getTagsByArticleId(article.Id),
-  Link: `/articles/${getArticleSlug(article)}`
+  Link: `/articles/${getArticleSlug(article)}`,
+  DisplayDate: formatArticleDate(article.CreateDate)
 })));
 ---
 
@@ -22,11 +92,37 @@ const articleJson = JSON.stringify(articles.map((article) => ({
             <div class="hero-banner__content">
               <h3>Crown Blog</h3>
               <h1>{heroArticle?.Title || 'Amazing Places on Earth'}</h1>
-              <h4>{heroArticle?.CreateDate || 'October 9, 2019'}</h4>
+              <h4>{heroArticle ? formatArticleDate(heroArticle.CreateDate) : 'October 9, 2019'}</h4>
             </div>
           </div>
         </div>
       </section>
+
+      {focusArticles.length > 0 && (
+        <section>
+          <div class="container">
+            <div class="blog-slider owl-carousel owl-theme">
+              {focusArticles.map((article) => (
+                <div class="card blog__slide text-center">
+                  <div class="blog__slide__img">
+                    <a href={`/articles/${getArticleSlug(article)}`}>
+                      <img class="card-img rounded-0" src={article.BannerURL || fallbackBanner} alt={article.Title} />
+                    </a>
+                  </div>
+                  <div class="blog__slide__content">
+                    <a class="blog__slide__label" href={`/articles/${getArticleSlug(article)}`}>Memory</a>
+                    <h3>
+                      <a href={`/articles/${getArticleSlug(article)}`}>{article.Title}</a>
+                    </h3>
+                    <p><i class="ti-eye"></i> {article.Visitors ?? 0} Views</p>
+                    <p>{article.Abstract}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section class="blog-post-area section-margin mt-4">
         <div class="container">
@@ -44,30 +140,29 @@ const articleJson = JSON.stringify(articles.map((article) => ({
 
             <div class="col-lg-4 sidebar-widgets">
               <div class="widget-wrap">
-                <aside class="single-sidebar-widget search-widget">
-                  <form class="form-inline" onsubmit="return false">
-                    <div class="input-group">
-                      <input id="article-search" type="text" class="form-control" placeholder="搜尋標題與摘要" />
-                      <div class="input-group-append">
-                        <button class="btn" type="button"><i class="ti-search"></i></button>
-                      </div>
+                <aside class="single-sidebar-widget newsletter-widget">
+                  <h4 class="single-sidebar-widget__title">Search</h4>
+                  <div class="form-group mt-30">
+                    <div class="col-autos">
+                      <input id="article-search" type="text" class="form-control" placeholder="Enter keyword" />
                     </div>
-                  </form>
+                  </div>
+                  <button id="article-search-button" class="bbtns d-block mt-20 w-100" type="button">Submit</button>
                 </aside>
 
                 <aside class="single-sidebar-widget post-category-widget">
-                  <h4 class="single-sidebar-widget__title">文章分類</h4>
+                  <h4 class="single-sidebar-widget__title">Category</h4>
                   <ul class="cat-list mt-20" id="category-list">
                     <li>
                       <a href="#" class="d-flex justify-content-between category-link" data-category="all">
-                        <p>全部</p>
+                        <p>All</p>
                       </a>
                     </li>
                     {categories.map((category) => (
                       <li>
                         <a href="#" class="d-flex justify-content-between category-link" data-category={category.name}>
                           <p>{category.name}</p>
-                          <p>{category.count}</p>
+                          <p>({category.count})</p>
                         </a>
                       </li>
                     ))}
@@ -75,13 +170,25 @@ const articleJson = JSON.stringify(articles.map((article) => ({
                 </aside>
 
                 <aside class="single-sidebar-widget post-category-widget">
-                  <h4 class="single-sidebar-widget__title">Focus Articles</h4>
-                  <ul class="cat-list mt-20">
-                    {articles.filter((x) => x.Focus).slice(0, 8).map((focus) => (
-                      <li>
-                        <a href={`/articles/${getArticleSlug(focus)}`} class="d-flex justify-content-between">
-                          <p>{focus.Title}</p>
-                        </a>
+                  <h4 class="single-sidebar-widget__title">Calendar</h4>
+                  <ul class="cat-list mt-20 archive-list">
+                    {archiveGroups.map((yearGroup) => (
+                      <li class="archive-year-item">
+                        <p class="archive-year">{yearGroup.year}</p>
+                        <ul class="archive-month-list">
+                          {yearGroup.months.map((monthGroup) => (
+                            <li class="archive-month-item">
+                              <p class="archive-month">{monthGroup.monthName}</p>
+                              <ul class="archive-article-list">
+                                {monthGroup.articles.map((article) => (
+                                  <li>
+                                    <a href={article.href}>{article.title}</a>
+                                  </li>
+                                ))}
+                              </ul>
+                            </li>
+                          ))}
+                        </ul>
                       </li>
                     ))}
                   </ul>
@@ -101,6 +208,7 @@ const articleJson = JSON.stringify(articles.map((article) => ({
     const articleListEl = document.getElementById('article-list');
     const paginationListEl = document.getElementById('pagination-list');
     const searchInput = document.getElementById('article-search');
+    const searchButton = document.getElementById('article-search-button');
     const categoryLinks = Array.from(document.querySelectorAll('.category-link'));
 
     const state = {
@@ -128,7 +236,7 @@ const articleJson = JSON.stringify(articles.map((article) => ({
             <img class="img-fluid" src="${escapeHtml(article.BannerURL || fallbackBanner)}" alt="${escapeHtml(article.Title)}" />
             <ul class="thumb-info">
               <li><span><i class="ti-user"></i>Admin</span></li>
-              <li><span><i class="ti-notepad"></i>${escapeHtml(article.CreateDate)}</span></li>
+              <li><span><i class="ti-notepad"></i>${escapeHtml(article.DisplayDate || article.CreateDate)}</span></li>
               <li><span><i class="ti-eye"></i>${Number(article.Visitors || 0)} Views</span></li>
             </ul>
           </div>
@@ -248,7 +356,9 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       state.keyword = keyword;
       state.category = category;
 
-      searchInput.value = state.keyword;
+      if (searchInput) {
+        searchInput.value = state.keyword;
+      }
 
       const categoryExists = categoryLinks.some((link) => (link.getAttribute('data-category') || 'all') === state.category);
       if (!categoryExists) {
@@ -256,11 +366,30 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       }
     }
 
-    searchInput.addEventListener('input', (event) => {
-      state.keyword = event.target.value || '';
+    function handleSearchSubmit() {
+      if (!searchInput) {
+        return;
+      }
+
+      state.keyword = searchInput.value || '';
       state.page = 1;
       render();
-    });
+    }
+
+    if (searchInput) {
+      searchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          handleSearchSubmit();
+        }
+      });
+    }
+
+    if (searchButton) {
+      searchButton.addEventListener('click', () => {
+        handleSearchSubmit();
+      });
+    }
 
     categoryLinks.forEach((link) => {
       link.addEventListener('click', (event) => {
@@ -296,7 +425,100 @@ const articleJson = JSON.stringify(articles.map((article) => ({
       render();
     });
 
+    function initFocusCarousel() {
+      const $ = window.jQuery;
+      if (!$ || typeof $.fn?.owlCarousel !== 'function') {
+        return;
+      }
+
+      const slider = $('.blog-slider');
+      if (slider.length === 0 || slider.hasClass('owl-loaded')) {
+        return;
+      }
+
+      slider.owlCarousel({
+        loop: true,
+        margin: 30,
+        items: 1,
+        nav: true,
+        autoplay: true,
+        autoplayTimeout: 2500,
+        smartSpeed: 1500,
+        dots: false,
+        responsiveClass: true,
+        navText: [
+          "<div class='blog-slider__leftArrow'><img src='/assets/img/home/left-arrow.png' alt='prev'></div>",
+          "<div class='blog-slider__rightArrow'><img src='/assets/img/home/right-arrow.png' alt='next'></div>"
+        ],
+        responsive: {
+          0: { items: 1 },
+          600: { items: 2 },
+          1000: { items: 3 }
+        }
+      });
+    }
+
     loadStateFromQuery();
     render();
+    initFocusCarousel();
   </script>
+
+  <style is:global>
+    .img-fluid {
+      width: 100%;
+      height: 24rem;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .archive-list {
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .archive-year-item {
+      border-bottom: 1px solid #f0eef5;
+      padding: 12px 0;
+    }
+
+    .archive-year-item:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .archive-year,
+    .archive-month {
+      font-weight: 600;
+      margin: 0;
+      color: #242429;
+    }
+
+    .archive-month-list,
+    .archive-article-list {
+      margin: 8px 0 0;
+      padding-left: 14px;
+      list-style: none;
+    }
+
+    .archive-month-item + .archive-month-item {
+      margin-top: 10px;
+    }
+
+    .archive-article-list li {
+      margin-top: 6px;
+    }
+
+    .archive-article-list a {
+      color: #8f8f8f;
+      font-size: 13px;
+      line-height: 1.4;
+      display: block;
+      transition: color 0.3s ease;
+    }
+
+    .archive-article-list a:hover {
+      color: #ff9907;
+    }
+  </style>
 </BaseLayout>
